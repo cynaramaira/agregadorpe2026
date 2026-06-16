@@ -27,81 +27,6 @@
 
     <script type="text/babel">
         const { useState, useEffect, useMemo, useRef } = React;
-        
-        // Mock autocontido dos ícones Lucide em formato SVG puro para eliminar dependências de CDN instáveis
-        const LucideReact = {
-            Database: ({ size = 24, className = "" }) => (
-                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                    <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
-                    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
-                    <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"></path>
-                </svg>
-            ),
-            TrendingUp: ({ size = 24, className = "" }) => (
-                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                    <polyline points="23 6 13.5 16.5 8.5 11 1 18"></polyline>
-                    <polyline points="17 6 23 6 23 12"></polyline>
-                </svg>
-            ),
-            Filter: ({ size = 24, className = "" }) => (
-                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                    <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
-                </svg>
-            ),
-            Info: ({ size = 24, className = "" }) => (
-                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="12" y1="16" x2="12" y2="12"></line>
-                    <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                </svg>
-            ),
-            ExternalLink: ({ size = 24, className = "" }) => (
-                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                    <polyline points="15 3 21 3 21 9"></polyline>
-                    <line x1="10" y1="14" x2="21" y2="3"></line>
-                </svg>
-            ),
-            Users: ({ size = 24, className = "" }) => (
-                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="9" cy="7" r="4"></circle>
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                </svg>
-            ),
-            LayoutGrid: ({ size = 24, className = "" }) => (
-                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                    <rect x="3" y="3" width="7" height="7"></rect>
-                    <rect x="14" y="3" width="7" height="7"></rect>
-                    <rect x="14" y="14" width="7" height="7"></rect>
-                    <rect x="3" y="14" width="7" height="7"></rect>
-                </svg>
-            ),
-            BarChart: ({ size = 24, className = "" }) => (
-                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                    <line x1="18" y1="20" x2="18" y2="10"></line>
-                    <line x1="12" y1="20" x2="12" y2="4"></line>
-                    <line x1="6" y1="20" x2="6" y2="14"></line>
-                </svg>
-            ),
-            AlertTriangle: ({ size = 24, className = "" }) => (
-                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                    <line x1="12" y1="9" x2="12" y2="13"></line>
-                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                </svg>
-            ),
-            RefreshCcw: ({ size = 24, className = "" }) => (
-                <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-                    <polyline points="1 4 1 10 7 10"></polyline>
-                    <polyline points="23 20 23 14 17 14"></polyline>
-                    <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"></path>
-                </svg>
-            )
-        };
-
-        const { Database, TrendingUp, Filter, Info, ExternalLink, Users, LayoutGrid, BarChart, AlertTriangle, RefreshCcw } = LucideReact;
 
         const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTnf0fzqhxBmiOIvX3vXHQsf_JSIbs1ooA_-Wyj5OcQy647rserlTvTVrYO86StVyA0kFeczCcpoqTP/pub?output=csv";
 
@@ -111,9 +36,34 @@
             logoDark: 'https://jamildo.com/media/uploads/brancologojamildo_6xe6mA0.png'
         };
 
+        // Ícones SVG nativos para evitar CDNs quebradas
+        const Icons = {
+            TrendingUp: () => (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8L6 21M21 7l-6 6" />
+                </svg>
+            ),
+            AlertTriangle: () => (
+                <svg className="w-6 h-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            ),
+            ExternalLink: () => (
+                <svg className="w-4 h-4 inline ml-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+            ),
+            Database: () => (
+                <svg className="w-5 h-5 mr-2 inline" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+                </svg>
+            )
+        };
+
         const App = () => {
             const [data, setData] = useState([]);
             const [loading, setLoading] = useState(true);
+            const [isLocalFile, setIsLocalFile] = useState(false);
             const [view, setView] = useState('dashboard');
             const [displayMode, setDisplayMode] = useState('all');
             const [filterMetodologia, setFilterMetodologia] = useState('Todos');
@@ -121,7 +71,7 @@
             const candidates = {
                 raquel: { name: 'Raquel Lyra', color: '#9333ea', bg: 'bg-purple-600', initials: 'RL', photo: 'raquel-lyra.webp', active: true },
                 joao: { name: 'João Campos', color: '#eab308', bg: 'bg-yellow-500', initials: 'JC', photo: 'joao-campos.jpg', active: true },
-                renan: { name: 'Renan Hallais', color: '#0f766e', bg: 'bg-teal-700', initials: 'RH', photo: 'renan-hallais.jpg', active: true },
+                renan: { name: 'Renan Hallais', color: '#0f766e', bg: 'bg-teal-700', initials: 'RH', photo: 'renan-hallais.jpeg', active: true },
                 ivan: { name: 'Ivan Moraes', color: '#dc2626', bg: 'bg-red-600', initials: 'IM', photo: 'ivan-moraes.jpeg', active: true },
                 eduardo: { 
                     name: 'Eduardo Moura', 
@@ -130,11 +80,15 @@
                     initials: 'EM',
                     photo: 'eduardo-moura.jpeg',
                     active: false,
-                    note: "Eduardo Moura decidiu disputar a Câmara dos Deputados. O monitor exibe os dados obtidos pelo candidato nas pesquisas publicadas até abril de 2026."
+                    note: "Eduardo Moura retirou a pré-candidatura para focar na disputa para a Câmara dos Deputados. O monitor exibe os dados obtidos pelo candidato nas pesquisas publicadas até abril de 2026."
                 }
             };
 
             useEffect(() => {
+                // Verifica se o usuário abriu como arquivo local (protocolo file://)
+                if (window.location.protocol === 'file:') {
+                    setIsLocalFile(true);
+                }
                 fetchData();
             }, []);
 
@@ -179,7 +133,7 @@
                         const instValLower = instVal.toLowerCase();
                         
                         let metodo = 'Presencial';
-                        if (instValLower.includes('real time') || instValLower.includes('simplex') || instValLower.includes('ipespe')) {
+                        if (instValLower.includes('real time') || instValLower.includes('simplex')) {
                             metodo = 'Telefone';
                         } else if (instValLower.includes('atlas')) {
                             metodo = 'Internet';
@@ -207,7 +161,7 @@
 
                     setData(parsed);
                 } catch (err) {
-                    console.error("Erro na importação.");
+                    console.error("Erro na importação de dados por restrição local.");
                 } finally {
                     setLoading(false);
                 }
@@ -318,13 +272,12 @@
                                 </g>
                             ))}
                             
-                            {/* Linha Vertical de Guia Sincronizada */}
+                            {/* Linha Vertical de Guia */}
                             {hoverInfo && (
                                 <line x1={activeX} y1={padding} x2={activeX} y2={height - padding} stroke={BRAND.orange} strokeWidth="1.5" strokeDasharray="4" />
                             )}
 
                             {Object.entries(candidates).map(([key, info]) => {
-                                // Mapeia pontos válidos e ignora períodos em que o candidato não pontuou
                                 const points = instData.map((d, i) => {
                                     const val = d.candidatos[key];
                                     if (val === 0 || val === null || isNaN(val)) return null;
@@ -353,7 +306,7 @@
                                             <circle r="15" fill={info.color} />
                                             {info.photo ? (
                                                 <g>
-                                                    <image href={info.photo} x="-15" y="-15" width="30" height="30" clipPath={`url(#clip-${instName.replace(/\s+/g, '')}-${key})`} preserveAspectRatio="xMidYMid slice" />
+                                                    <image href={info.photo} x="-15" y="-15" width="30" height="30" clipPath={`url(#clip-${instName.replace(/\s+/g, '')}-${key})`} preserveAspectRatio="xMidYMid slice" onError={(e) => { e.target.style.display = 'none'; }} />
                                                     <circle r="15" fill="none" stroke={info.color} strokeWidth="3" />
                                                 </g>
                                             ) : (
@@ -410,25 +363,25 @@
                         className={`${sizeClass} ${info.bg} rounded-full flex items-center justify-center text-white font-black shadow-sm shrink-0 border-2 overflow-hidden`}
                         style={{ borderColor: info.color }}
                     >
-                        {info.photo ? <img src={info.photo} alt={info.name} className="w-full h-full object-cover" /> : info.initials}
+                        {info.photo ? (
+                            <img src={info.photo} alt={info.name} className="w-full h-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />
+                        ) : info.initials}
                     </div>
                 );
             };
-
-            if (loading) return (
-                <div className="min-h-screen flex items-center justify-center bg-slate-50">
-                    <div className="flex items-center gap-3 animate-pulse">
-                        <div className="w-4 h-4 bg-jamildo-orange rounded-full"></div>
-                        <span className="font-black text-xs uppercase tracking-widest text-slate-400">Sincronizando Jamildo.com</span>
-                    </div>
-                </div>
-            );
 
             const activeCandidates = Object.entries(candidates).filter(([_, info]) => info.active);
             const inactiveCandidates = Object.entries(candidates).filter(([_, info]) => !info.active);
 
             return (
                 <div className="min-h-screen">
+                    {/* Tarjeta de alerta caso o arquivo seja executado localmente via file:// */}
+                    {isLocalFile && (
+                        <div className="bg-amber-500 text-white font-bold py-2.5 px-4 text-xs text-center flex items-center justify-center gap-2 shadow-inner z-50 relative">
+                            <span>Aviso: Arquivo rodando localmente (file://). Para os dados do Google Sheets carregarem, este arquivo precisa ser publicado na internet ou rodar em um servidor web local.</span>
+                        </div>
+                    )}
+
                     <header className="bg-jamildo-blue border-b-4 border-jamildo-orange sticky top-0 z-50 shadow-md">
                         <div className="max-w-6xl mx-auto px-4 py-3 flex flex-col md:flex-row items-center justify-between gap-6">
                             <div className="flex items-center gap-4">
@@ -449,11 +402,10 @@
                         {view === 'dashboard' ? (
                             <div className="space-y-8">
                                 
-                                {/* Filtros e Seleção */}
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
                                     <div className="md:col-span-2 space-y-4">
                                         <label className="text-[10px] font-black uppercase text-jamildo-blue tracking-widest flex items-center gap-2">
-                                            <BarChart size={14} className="text-jamildo-orange" /> Métodos de Visualização Dinâmica
+                                            <Icons.TrendingUp /> Métodos de Visualização Dinâmica
                                         </label>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                             <div 
@@ -484,7 +436,7 @@
                                     </div>
                                     <div className="space-y-4">
                                         <label className="text-[10px] font-black uppercase text-jamildo-blue tracking-widest flex items-center gap-2">
-                                            <Filter size={14} className="text-jamildo-orange" /> Filtrar Metodologia
+                                            <svg className="w-4 h-4 text-jamildo-orange" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg> Filtrar Metodologia
                                         </label>
                                         <div className="flex flex-col gap-2 text-[11px] font-black">
                                             {['Todos', 'Presencial', 'Telefone', 'Internet'].map(m => (
@@ -500,10 +452,9 @@
                                     </div>
                                 </div>
 
-                                {/* Orientações Editoriais e Metodológicas */}
                                 <section className="bg-jamildo-orange text-white p-6 rounded-2xl shadow-lg">
                                     <div className="flex items-center gap-3 mb-4">
-                                        <AlertTriangle size={24} className="shrink-0" />
+                                        <Icons.AlertTriangle />
                                         <h2 className="font-black text-sm uppercase tracking-widest italic">Aviso Importante ao Eleitor</h2>
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-[14px] opacity-95 leading-normal">
@@ -549,7 +500,6 @@
                                     </div>
                                 </section>
 
-                                {/* Cards de Exibição dos Institutos */}
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                                     {institutes.map(inst => {
                                         const instHistory = filteredData.filter(d => d.instituto === inst);
@@ -619,7 +569,9 @@
                             </div>
                         ) : (
                             <div className="bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
-                                <div className="p-6 border-b-4 border-jamildo-blue bg-slate-50 font-black text-sm uppercase text-jamildo-blue tracking-widest">Base de Dados Importada do Google Sheets</div>
+                                <div className="p-6 border-b-4 border-jamildo-blue bg-slate-50 font-black text-sm uppercase text-jamildo-blue tracking-widest flex items-center">
+                                    <Icons.Database /> Base de Dados Importada do Google Sheets
+                                </div>
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-left border-collapse text-[13px]">
                                         <thead>
