@@ -36,6 +36,43 @@
             logoDark: 'https://jamildo.com/media/uploads/brancologojamildo_6xe6mA0.png'
         };
 
+        // Banco de perfis pré-configurados com fotos e metadados
+        const KNOWN_CANDIDATES = {
+            'raquel lyra': { name: 'Raquel Lyra', color: '#9333ea', bg: 'bg-purple-600', initials: 'RL', photo: 'raquel-lyra.webp', active: true },
+            'joao campos': { name: 'João Campos', color: '#eab308', bg: 'bg-yellow-500', initials: 'JC', photo: 'joao-campos.jpg', active: true },
+            'joão campos': { name: 'João Campos', color: '#eab308', bg: 'bg-yellow-500', initials: 'JC', photo: 'joao-campos.jpg', active: true },
+            'renan hallais': { name: 'Renan Hallais', color: '#0f766e', bg: 'bg-teal-700', initials: 'RH', photo: 'renan-hallais.jpeg', active: true },
+            'ivan moraes': { name: 'Ivan Moraes', color: '#dc2626', bg: 'bg-red-600', initials: 'IM', photo: 'ivan-moraes.jpeg', active: true },
+            'guilherme fonseca': { name: 'Guilherme Fonseca', color: '#0284c7', bg: 'bg-sky-600', initials: 'GF', photo: null, active: true },
+            'eduardo moura': { 
+                name: 'Eduardo Moura', 
+                color: '#2563eb', 
+                bg: 'bg-blue-600', 
+                initials: 'EM',
+                photo: 'eduardo-moura.jpeg',
+                active: false,
+                note: "Eduardo Moura lançou pré-candidatura para a Câmara dos Deputados. O monitor exibe os dados obtidos pelo candidato nas pesquisas publicadas até abril de 2026."
+            }
+        };
+
+        // Paleta de cores padrão para candidatos novos não cadastrados
+        const DEFAULT_PALETTE = [
+            { color: '#0284c7', bg: 'bg-sky-600' },
+            { color: '#059669', bg: 'bg-emerald-600' },
+            { color: '#d97706', bg: 'bg-amber-600' },
+            { color: '#7c3aed', bg: 'bg-violet-600' },
+            { color: '#db2777', bg: 'bg-rose-600' },
+            { color: '#4d7c0f', bg: 'bg-lime-700' }
+        ];
+
+        // Gerador de iniciais a partir do nome
+        const getInitials = (name) => {
+            if (!name) return 'CD';
+            const parts = name.trim().split(' ').filter(Boolean);
+            if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+            return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        };
+
         // Ícones SVG nativos para evitar CDNs quebradas
         const Icons = {
             TrendingUp: () => (
@@ -62,30 +99,15 @@
 
         const App = () => {
             const [data, setData] = useState([]);
+            const [candidates, setCandidates] = useState(KNOWN_CANDIDATES);
+            const [candidateList, setCandidateList] = useState([]); // Lista de chaves de candidatos encontrados
             const [loading, setLoading] = useState(true);
             const [isLocalFile, setIsLocalFile] = useState(false);
             const [view, setView] = useState('dashboard');
             const [displayMode, setDisplayMode] = useState('all');
             const [filterMetodologia, setFilterMetodologia] = useState('Todos');
 
-            const candidates = {
-                raquel: { name: 'Raquel Lyra', color: '#9333ea', bg: 'bg-purple-600', initials: 'RL', photo: 'raquel-lyra.webp', active: true },
-                joao: { name: 'João Campos', color: '#eab308', bg: 'bg-yellow-500', initials: 'JC', photo: 'joao-campos.jpg', active: true },
-                renan: { name: 'Renan Hallais', color: '#0f766e', bg: 'bg-teal-700', initials: 'RH', photo: 'renan-hallais.jpg', active: true },
-                ivan: { name: 'Ivan Moraes', color: '#dc2626', bg: 'bg-red-600', initials: 'IM', photo: 'ivan-moraes.jpeg', active: true },
-                eduardo: { 
-                    name: 'Eduardo Moura', 
-                    color: '#2563eb', 
-                    bg: 'bg-blue-600', 
-                    initials: 'EM',
-                    photo: 'eduardo-moura.jpeg',
-                    active: false,
-                    note: "Eduardo Moura lançou pré-candidatura para a Câmara dos Deputados. O monitor exibe os dados obtidos pelo candidato nas pesquisas publicadas até abril de 2026."
-                }
-            };
-
             useEffect(() => {
-                // Verifica se o usuário abriu como arquivo local (protocolo file://)
                 if (window.location.protocol === 'file:') {
                     setIsLocalFile(true);
                 }
@@ -100,44 +122,87 @@
                     
                     if (rows.length < 2) return;
 
-                    const headers = rows[0].split(',').map(c => c.trim().toLowerCase());
+                    const rawHeaders = rows[0].split(',').map(c => c.trim());
+                    const headersLower = rawHeaders.map(h => h.toLowerCase());
                     const dataRows = rows.slice(1);
 
-                    const getIndex = (term) => headers.findIndex(h => h.includes(term));
+                    const getIndex = (terms) => headersLower.findIndex(h => terms.some(t => h.includes(t)));
 
-                    const idxData = getIndex('data');
-                    const idxInstituto = getIndex('instituto');
-                    const idxRegistro = getIndex('registro') !== -1 ? getIndex('registro') : getIndex('tse');
-                    const idxLink = getIndex('link') !== -1 ? getIndex('link') : getIndex('url');
-                    
-                    const idxRaquel = getIndex('raquel');
-                    const idxJoao = getIndex('joão') !== -1 ? getIndex('joão') : getIndex('joao');
-                    const idxEduardo = getIndex('eduardo');
-                    const idxIvan = getIndex('ivan');
-                    const idxRenan = getIndex('renan');
-                    
-                    const idxBrancos = getIndex('branco') !== -1 ? getIndex('branco') : getIndex('b/n');
-                    const idxIndecisos = getIndex('indeciso') !== -1 ? getIndex('indeciso') : getIndex('ns/nr');
+                    const idxData = getIndex(['data', 'divulgação']);
+                    const idxInstituto = getIndex(['instituto']);
+                    const idxRegistro = getIndex(['registro', 'tse']);
+                    const idxLink = getIndex(['link', 'url', 'site']);
+                    const idxBrancos = getIndex(['branco', 'b/n', 'nulo']);
+                    const idxIndecisos = getIndex(['indeciso', 'ns/nr', 'ns']);
+
+                    // Descobre dinamicamente todas as colunas que representam candidatos
+                    const candidateCols = [];
+                    const updatedCandidatesMap = { ...KNOWN_CANDIDATES };
+                    let unknownCount = 0;
+
+                    rawHeaders.forEach((headerName, index) => {
+                        if ([idxData, idxInstituto, idxRegistro, idxLink, idxBrancos, idxIndecisos].includes(index)) {
+                            return; // Ignora colunas de metadados
+                        }
+
+                        const normName = headerName.toLowerCase();
+                        let candKey = Object.keys(updatedCandidatesMap).find(k => normName.includes(k) || k.includes(normName));
+
+                        if (!candKey) {
+                            candKey = normName;
+                            const paletteItem = DEFAULT_PALETTE[unknownCount % DEFAULT_PALETTE.length];
+                            unknownCount++;
+
+                            updatedCandidatesMap[candKey] = {
+                                name: headerName,
+                                color: paletteItem.color,
+                                bg: paletteItem.bg,
+                                initials: getInitials(headerName),
+                                photo: null,
+                                active: true
+                            };
+                        }
+
+                        candidateCols.push({
+                            key: candKey,
+                            index: index,
+                            name: updatedCandidatesMap[candKey].name
+                        });
+                    });
+
+                    setCandidates(updatedCandidatesMap);
+                    setCandidateList(candidateCols.map(c => c.key));
 
                     const parsed = dataRows.map((row, idx) => {
                         const cols = row.split(',').map(c => c.trim());
-                        if (cols.length < 5) return null;
+                        if (cols.length < 4) return null;
 
                         const parseNum = (index) => {
-                            if (index === -1 || !cols[index]) return 0;
+                            if (index === -1 || index >= cols.length || cols[index] === "" || cols[index] === undefined) return null;
                             const n = parseFloat(cols[index].replace(',', '.'));
-                            return isNaN(n) ? 0 : n;
+                            return isNaN(n) ? null : n;
                         };
 
                         const instVal = idxInstituto !== -1 ? cols[idxInstituto] : "";
                         const instValLower = instVal.toLowerCase();
                         
                         let metodo = 'Presencial';
-                        if (instValLower.includes('real time') || instValLower.includes('simplex')) {
+                        if (instValLower.includes('real time') || instValLower.includes('simplex') || instValLower.includes('ipespe')) {
                             metodo = 'Telefone';
                         } else if (instValLower.includes('atlas')) {
                             metodo = 'Internet';
                         }
+
+                        const candValues = {};
+                        candidateCols.forEach(colInfo => {
+                            candValues[colInfo.key] = parseNum(colInfo.index);
+                        });
+
+                        // Validação obriga que pelo menos Raquel e João estejam preenchidos na planilha
+                        const hasRaquel = Object.keys(candValues).some(k => k.includes('raquel') && candValues[k] !== null);
+                        const hasJoao = Object.keys(candValues).some(k => (k.includes('joao') || k.includes('joão')) && candValues[k] !== null);
+
+                        if (!hasRaquel || !hasJoao) return null;
 
                         return {
                             id: idx,
@@ -145,15 +210,9 @@
                             instituto: instVal,
                             registro: idxRegistro !== -1 ? cols[idxRegistro] : "",
                             link: idxLink !== -1 ? cols[idxLink] : "",
-                            candidatos: {
-                                raquel: parseNum(idxRaquel),
-                                joao: parseNum(idxJoao),
-                                eduardo: parseNum(idxEduardo),
-                                ivan: parseNum(idxIvan),
-                                renan: parseNum(idxRenan)
-                            },
-                            brancos: parseNum(idxBrancos),
-                            indecisos: idxIndecisos !== -1 ? parseNum(idxIndecisos) : 0,
+                            candidatos: candValues,
+                            brancos: parseNum(idxBrancos) || 0,
+                            indecisos: idxIndecisos !== -1 ? (parseNum(idxIndecisos) || 0) : 0,
                             metodologia: metodo,
                             isUnified: instValLower.includes('real time')
                         };
@@ -202,6 +261,7 @@
                 const xOffsets = useMemo(() => {
                     if (!lastData) return {};
                     const sortedByY = Object.keys(candidates)
+                        .filter(key => lastData.candidatos[key] !== null && lastData.candidatos[key] !== undefined)
                         .map(key => ({
                             key,
                             y: height - padding - (lastData.candidatos[key] * scaleFactor)
@@ -219,7 +279,7 @@
                         offsets[item.key] = currentXShift;
                     });
                     return offsets;
-                }, [lastData]);
+                }, [lastData, candidates]);
 
                 const getX = (index) => {
                     return instData.length > 1 
@@ -280,7 +340,7 @@
                             {Object.entries(candidates).map(([key, info]) => {
                                 const points = instData.map((d, i) => {
                                     const val = d.candidatos[key];
-                                    if (val === 0 || val === null || isNaN(val)) return null;
+                                    if (val === null || val === undefined || isNaN(val)) return null;
                                     return {
                                         x: getX(i),
                                         y: height - padding - (val * scaleFactor),
@@ -338,7 +398,7 @@
                                 </div>
                                 <div className="space-y-2">
                                     {Object.entries(candidates)
-                                        .filter(([key, _]) => hoverInfo.candidatos[key] > 0)
+                                        .filter(([key, _]) => hoverInfo.candidatos[key] !== null && hoverInfo.candidatos[key] !== undefined)
                                         .sort((a, b) => hoverInfo.candidatos[b[0]] - hoverInfo.candidatos[a[0]])
                                         .map(([key, info]) => (
                                         <div key={key} className="flex items-center justify-between gap-2">
@@ -370,7 +430,7 @@
                 );
             };
 
-            const activeCandidates = Object.entries(candidates).filter(([_, info]) => info.active);
+            const activeCandidates = Object.entries(candidates).filter(([key, info]) => info.active && candidateList.includes(key));
             const inactiveCandidates = Object.entries(candidates).filter(([_, info]) => !info.active);
 
             return (
@@ -469,7 +529,7 @@
                                     </div>
                                 </section>
 
-                                {/* Perfis dos Candidatos Ativos */}
+                                {/* Perfis dos Candidatos Ativos Detectados */}
                                 <section className="space-y-4">
                                     <h3 className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Candidatos Acompanhados no Monitor</h3>
                                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -477,7 +537,7 @@
                                             <div key={key} className="bg-white p-5 rounded-2xl border-b-4 border-slate-200 shadow-sm flex flex-col items-center hover:border-jamildo-orange transition-all group">
                                                 <CandidateAvatar info={info} size="large" />
                                                 <span className="text-[10px] font-black uppercase text-slate-300 mt-4 mb-1 tracking-wider">Pernambuco 2026</span>
-                                                <span className="text-sm font-black text-jamildo-blue mb-1">{info.name}</span>
+                                                <span className="text-sm font-black text-jamildo-blue mb-1 text-center">{info.name}</span>
                                             </div>
                                         ))}
                                     </div>
@@ -527,8 +587,8 @@
                                                         <div className="space-y-6">
                                                             {/* Lista Principal Ordenada por Porcentagem */}
                                                             {Object.entries(candidates)
-                                                                .filter(([key, info]) => latest.candidatos[key] > 0 || info.active)
-                                                                .sort((a, b) => latest.candidatos[b[0]] - latest.candidatos[a[0]])
+                                                                .filter(([key, info]) => latest.candidatos[key] !== null && latest.candidatos[key] !== undefined)
+                                                                .sort((a, b) => (latest.candidatos[b[0]] || 0) - (latest.candidatos[a[0]] || 0))
                                                                 .map(([key, info]) => (
                                                                 <div key={key} className="flex items-center gap-4 group">
                                                                     <CandidateAvatar info={info} />
@@ -578,11 +638,11 @@
                                             <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] font-black">
                                                 <th className="p-5">Data</th>
                                                 <th className="p-5">Instituto</th>
-                                                <th className="p-5">Raquel</th>
-                                                <th className="p-5">João</th>
-                                                <th className="p-5">Renan</th>
-                                                <th className="p-5">Eduardo</th>
-                                                <th className="p-5">Ivan</th>
+                                                {candidateList.map(candKey => (
+                                                    <th key={candKey} className="p-5">{candidates[candKey]?.name || candKey}</th>
+                                                ))}
+                                                <th className="p-5">Brancos/Nulos</th>
+                                                <th className="p-5">Indecisos</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -590,11 +650,13 @@
                                                 <tr key={d.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors font-bold">
                                                     <td className="p-5 text-slate-400">{d.data}</td>
                                                     <td className="p-5 text-jamildo-blue uppercase font-black tracking-tight">{d.instituto}</td>
-                                                    <td className="p-5 text-purple-700">{d.candidatos.raquel}%</td>
-                                                    <td className="p-5 text-yellow-600">{d.candidatos.joao}%</td>
-                                                    <td className="p-5 text-teal-700">{d.candidatos.renan}%</td>
-                                                    <td className="p-5 text-slate-500">{d.candidatos.eduardo}%</td>
-                                                    <td className="p-5 text-red-600">{d.candidatos.ivan}%</td>
+                                                    {candidateList.map(candKey => (
+                                                        <td key={candKey} className="p-5">
+                                                            {d.candidatos[candKey] !== null && d.candidatos[candKey] !== undefined ? `${d.candidatos[candKey]}%` : '-'}
+                                                        </td>
+                                                    ))}
+                                                    <td className="p-5 text-slate-500">{d.brancos}%</td>
+                                                    <td className="p-5 text-slate-500">{d.isUnified ? 'Unificado' : `${d.indecisos}%`}</td>
                                                 </tr>
                                             ))}
                                         </tbody>
