@@ -55,7 +55,7 @@
             }
         };
 
-        // Paleta de cores padrão para candidatos novos não cadastrados
+        // Paleta de cores para novos candidatos não cadastrados
         const DEFAULT_PALETTE = [
             { color: '#0284c7', bg: 'bg-sky-600' },
             { color: '#059669', bg: 'bg-emerald-600' },
@@ -65,7 +65,6 @@
             { color: '#4d7c0f', bg: 'bg-lime-700' }
         ];
 
-        // Gerador de iniciais a partir do nome
         const getInitials = (name) => {
             if (!name) return 'CD';
             const parts = name.trim().split(' ').filter(Boolean);
@@ -73,7 +72,6 @@
             return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
         };
 
-        // Ícones SVG nativos para evitar CDNs quebradas
         const Icons = {
             TrendingUp: () => (
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
@@ -100,7 +98,7 @@
         const App = () => {
             const [data, setData] = useState([]);
             const [candidates, setCandidates] = useState(KNOWN_CANDIDATES);
-            const [candidateList, setCandidateList] = useState([]); // Lista de chaves de candidatos encontrados
+            const [candidateList, setCandidateList] = useState([]);
             const [loading, setLoading] = useState(true);
             const [isLocalFile, setIsLocalFile] = useState(false);
             const [view, setView] = useState('dashboard');
@@ -126,30 +124,44 @@
                     const headersLower = rawHeaders.map(h => h.toLowerCase());
                     const dataRows = rows.slice(1);
 
-                    const getIndex = (terms) => headersLower.findIndex(h => terms.some(t => h.includes(t)));
+                    // Busca de índices com tratamento estrito para não confundir 'instituto' com 'ns'
+                    const getIndex = (terms) => headersLower.findIndex(h => terms.some(t => {
+                        if (t === 'ns') return h.trim() === 'ns';
+                        return h.includes(t);
+                    }));
 
+                    // Identificação dos índices dos metadados
                     const idxData = getIndex(['data', 'divulgação']);
                     const idxInstituto = getIndex(['instituto']);
                     const idxRegistro = getIndex(['registro', 'tse']);
                     const idxLink = getIndex(['link', 'url', 'site']);
-                    const idxBrancos = getIndex(['branco', 'b/n', 'nulo']);
-                    const idxIndecisos = getIndex(['indeciso', 'ns/nr', 'ns']);
+                    
+                    // Identificação estrita dos índices de Brancos/Nulos e Indecisos
+                    const idxBrancos = getIndex(['branco', 'b/n', 'nulo', 'brancos/nulos']);
+                    const idxIndecisos = getIndex(['indeciso', 'indecisos', 'ns/nr', 'não sabe', 'nao sabe', 'ns']);
 
-                    // Descobre dinamicamente todas as colunas que representam candidatos
+                    // Descobre dinamicamente apenas as colunas que representam CANDIDATOS
                     const candidateCols = [];
                     const updatedCandidatesMap = { ...KNOWN_CANDIDATES };
                     let unknownCount = 0;
 
                     rawHeaders.forEach((headerName, index) => {
-                        if ([idxData, idxInstituto, idxRegistro, idxLink, idxBrancos, idxIndecisos].includes(index)) {
-                            return; // Ignora colunas de metadados
+                        const normHeader = headerName.toLowerCase();
+
+                        // Bloqueia rigorosamente colunas de metadados, Brancos/Nulos e Indecisos
+                        if (
+                            [idxData, idxInstituto, idxRegistro, idxLink, idxBrancos, idxIndecisos].includes(index) ||
+                            normHeader.includes('branco') || normHeader.includes('nulo') || normHeader.includes('b/n') ||
+                            normHeader.includes('indecis') || normHeader.includes('ns/nr') || normHeader.includes('não sabe') || normHeader.includes('nao sabe') ||
+                            normHeader.includes('data') || normHeader.includes('instituto') || normHeader.includes('tse') || normHeader.includes('registro') || normHeader.includes('link')
+                        ) {
+                            return;
                         }
 
-                        const normName = headerName.toLowerCase();
-                        let candKey = Object.keys(updatedCandidatesMap).find(k => normName.includes(k) || k.includes(normName));
+                        let candKey = Object.keys(updatedCandidatesMap).find(k => normHeader.includes(k) || k.includes(normHeader));
 
                         if (!candKey) {
-                            candKey = normName;
+                            candKey = normHeader;
                             const paletteItem = DEFAULT_PALETTE[unknownCount % DEFAULT_PALETTE.length];
                             unknownCount++;
 
@@ -187,7 +199,7 @@
                         const instValLower = instVal.toLowerCase();
                         
                         let metodo = 'Presencial';
-                        if (instValLower.includes('real time') || instValLower.includes('simplex') || instValLower.includes('ipespe')) {
+                        if (instValLower.includes('real time') || instValLower.includes('simplex')) {
                             metodo = 'Telefone';
                         } else if (instValLower.includes('atlas')) {
                             metodo = 'Internet';
@@ -198,7 +210,7 @@
                             candValues[colInfo.key] = parseNum(colInfo.index);
                         });
 
-                        // Validação obriga que pelo menos Raquel e João estejam preenchidos na planilha
+                        // Trava de rascunho: exige valores em Raquel e João para exibir a pesquisa
                         const hasRaquel = Object.keys(candValues).some(k => k.includes('raquel') && candValues[k] !== null);
                         const hasJoao = Object.keys(candValues).some(k => (k.includes('joao') || k.includes('joão')) && candValues[k] !== null);
 
@@ -212,15 +224,14 @@
                             link: idxLink !== -1 ? cols[idxLink] : "",
                             candidatos: candValues,
                             brancos: parseNum(idxBrancos) || 0,
-                            indecisos: idxIndecisos !== -1 ? (parseNum(idxIndecisos) || 0) : 0,
-                            metodologia: metodo,
-                            isUnified: instValLower.includes('real time')
+                            indecisos: parseNum(idxIndecisos),
+                            metodologia: metodo
                         };
                     }).filter(Boolean);
 
                     setData(parsed);
                 } catch (err) {
-                    console.error("Erro na importação de dados por restrição local.");
+                    console.error("Erro na importação de dados.");
                 } finally {
                     setLoading(false);
                 }
@@ -462,6 +473,7 @@
                         {view === 'dashboard' ? (
                             <div className="space-y-8">
                                 
+                                {/* Filtros e Seleção */}
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
                                     <div className="md:col-span-2 space-y-4">
                                         <label className="text-[10px] font-black uppercase text-jamildo-blue tracking-widest flex items-center gap-2">
@@ -614,11 +626,11 @@
                                                     <div className="grid grid-cols-2 gap-4 text-left">
                                                         <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
                                                             <span className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 leading-none">Brancos / Nulos</span>
-                                                            <span className="text-2xl font-black text-jamildo-blue leading-none">{latest.brancos}%</span>
+                                                            <span className="text-2xl font-black text-jamildo-blue leading-none">{latest.brancos !== null && latest.brancos !== undefined ? `${latest.brancos}%` : '-'}</span>
                                                         </div>
                                                         <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100">
                                                             <span className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 leading-none">Indecisos</span>
-                                                            <span className="text-2xl font-black text-jamildo-blue leading-none">{latest.isUnified ? 'Unificado' : `${latest.indecisos}%`}</span>
+                                                            <span className="text-2xl font-black text-jamildo-blue leading-none">{latest.indecisos !== null && latest.indecisos !== undefined ? `${latest.indecisos}%` : '-'}</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -655,8 +667,8 @@
                                                             {d.candidatos[candKey] !== null && d.candidatos[candKey] !== undefined ? `${d.candidatos[candKey]}%` : '-'}
                                                         </td>
                                                     ))}
-                                                    <td className="p-5 text-slate-500">{d.brancos}%</td>
-                                                    <td className="p-5 text-slate-500">{d.isUnified ? 'Unificado' : `${d.indecisos}%`}</td>
+                                                    <td className="p-5 text-slate-500">{d.brancos !== null && d.brancos !== undefined ? `${d.brancos}%` : '-'}</td>
+                                                    <td className="p-5 text-slate-500">{d.indecisos !== null && d.indecisos !== undefined ? `${d.indecisos}%` : '-'}</td>
                                                 </tr>
                                             ))}
                                         </tbody>
