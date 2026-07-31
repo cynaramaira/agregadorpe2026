@@ -335,6 +335,13 @@
                             onTouchMove={handleInteraction}
                             onMouseLeave={() => setHoverInfo(null)}
                         >
+                            {/* Definição global da máscara circular para fotos nos gráficos */}
+                            <defs>
+                                <clipPath id="avatar-circle-clip">
+                                    <circle cx="0" cy="0" r="15" />
+                                </clipPath>
+                            </defs>
+
                             {/* Grade Horizontal */}
                             {[0, 10, 20, 30, 40, 50, 60].map(v => (
                                 <g key={v}>
@@ -351,7 +358,7 @@
                             {Object.entries(candidates).map(([key, info]) => {
                                 const points = instData.map((d, i) => {
                                     const val = d.candidatos[key];
-                                    if (val === null || val === undefined || isNaN(val)) return null;
+                                    if (val === 0 || val === null || isNaN(val)) return null;
                                     return {
                                         x: getX(i),
                                         y: height - padding - (val * scaleFactor),
@@ -371,13 +378,10 @@
                                             <circle key={i} cx={p.x} cy={p.y} r={hoverInfo && Math.abs(activeX - p.x) < 2 ? "8" : "5"} fill={info.color} stroke="white" strokeWidth="2" className="transition-all" />
                                         ))}
                                         <g transform={`translate(${lastPoint.x + 12 + (xOffsets[key] || 0)}, ${lastPoint.y - 15})`}>
-                                            <clipPath id={`clip-${instName.replace(/\s+/g, '')}-${key}`}>
-                                                <circle r="15" />
-                                            </clipPath>
                                             <circle r="15" fill={info.color} />
                                             {info.photo ? (
                                                 <g>
-                                                    <image href={info.photo} x="-15" y="-15" width="30" height="30" clipPath={`url(#clip-${instName.replace(/\s+/g, '')}-${key})`} preserveAspectRatio="xMidYMid slice" onError={(e) => { e.target.style.display = 'none'; }} />
+                                                    <image href={info.photo} x="-15" y="-15" width="30" height="30" clipPath="url(#avatar-circle-clip)" preserveAspectRatio="xMidYMid slice" onError={(e) => { e.target.style.display = 'none'; }} />
                                                     <circle r="15" fill="none" stroke={info.color} strokeWidth="3" />
                                                 </g>
                                             ) : (
